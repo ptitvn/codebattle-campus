@@ -1,0 +1,64 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: arena
+      MYSQL_USER: arena
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes: [mysql_data:/var/lib/mysql]
+    networks: [internal]
+    healthcheck: { test: ["CMD","mysqladmin","ping","-h","localhost"], interval: 5s, retries: 20 }
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: [redis_data:/data]
+    networks: [internal]
+
+  api:                      # nhận request, KHÔNG có quyền Docker
+    build: ./backend
+    environment: &env
+      DB_URL: jdbc:mysql://mysql:3306/arena
+      DB_USER: arena
+      DB_PASS: ${MYSQL_PASSWORD}
+      REDIS_HOST: redis
+    deploy: { replicas: 2 }
+    depends_on: { mysql: { condition: service_healthy }, redis: { condition: service_started } }
+    networks: [internal]
+
+  worker:                   # chấm bài, có docker.sock => chỉ chạy trên máy riêng/VPS tách biệt khi lên prod
+    build: ./backend
+    user: root
+    environment:
+      <<: *env
+      WORKER_ENABLED: "true"
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    depends_on: { mysql: { condition: service_healthy }, redis: { condition: service_started } }
+    networks: [internal]
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["80:80"]
+    volumes: ["./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro","./frontend:/usr/share/nginx/html:ro"]
+    depends_on: [api]
+    networks: [internal]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    networks: [internal]
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    volumes: ["/:/rootfs:ro","/var/run:/var/run:ro","/sys:/sys:ro","/var/lib/docker/:/var/lib/docker:ro"]
+    networks: [internal]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports: ["127.0.0.1:3000:3000"]   # chỉ localhost; truy cập qua SSH tunnel
+    environment: { GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_PASSWORD}" }
+    networks: [internal]
+
+networks: { internal: {} }
+volumes: { mysql_data: {}, redis_data: {} }
