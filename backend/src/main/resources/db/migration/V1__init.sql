@@ -1,0 +1,85 @@
+CREATE TABLE arena_user (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(32) NOT NULL UNIQUE,
+  class_tag VARCHAR(24) NOT NULL DEFAULT 'PTIT',
+  guest_token VARCHAR(64) NOT NULL UNIQUE,
+  elo INT NOT NULL DEFAULT 1000,
+  wins INT NOT NULL DEFAULT 0,
+  losses INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE problem (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  subject VARCHAR(32) NOT NULL DEFAULT 'DSA',
+  difficulty VARCHAR(16) NOT NULL DEFAULT 'EASY',
+  description TEXT NOT NULL,
+  sample_input VARCHAR(1000) NOT NULL,
+  sample_output VARCHAR(1000) NOT NULL,
+  starter_python VARCHAR(2000),
+  starter_java VARCHAR(2000)
+);
+
+CREATE TABLE problem_test_case (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  problem_id BIGINT NOT NULL,
+  input_data TEXT NOT NULL,
+  expected_output TEXT NOT NULL,
+  is_sample BOOLEAN NOT NULL DEFAULT FALSE,
+  CONSTRAINT fk_tc_problem FOREIGN KEY (problem_id) REFERENCES problem(id) ON DELETE CASCADE
+);
+
+CREATE TABLE submission (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  problem_id BIGINT NOT NULL,
+  match_id BIGINT NULL,
+  username VARCHAR(32) NOT NULL,
+  language VARCHAR(16) NOT NULL DEFAULT 'PYTHON',
+  code TEXT NOT NULL,
+  status VARCHAR(24) NOT NULL DEFAULT 'PENDING',
+  passed_cases INT NOT NULL DEFAULT 0,
+  total_cases INT NOT NULL DEFAULT 0,
+  exec_time_ms INT NOT NULL DEFAULT 0,
+  message VARCHAR(500),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE duel (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  problem_id BIGINT NOT NULL,
+  subject VARCHAR(32) NOT NULL DEFAULT 'DSA',
+  player1 VARCHAR(32) NOT NULL,
+  player2 VARCHAR(32) NOT NULL,
+  winner VARCHAR(32) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'ONGOING',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  finished_at TIMESTAMP NULL
+);
+
+CREATE TABLE quiz_question (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  subject VARCHAR(32) NOT NULL,
+  question VARCHAR(500) NOT NULL,
+  option_a VARCHAR(255) NOT NULL,
+  option_b VARCHAR(255) NOT NULL,
+  option_c VARCHAR(255) NOT NULL,
+  option_d VARCHAR(255) NOT NULL,
+  correct_option VARCHAR(1) NOT NULL
+);
+
+CREATE TABLE quiz_match (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(32) NOT NULL,
+  subject VARCHAR(32) NOT NULL,
+  score INT NOT NULL DEFAULT 0,
+  total_questions INT NOT NULL DEFAULT 15,
+  answered_count INT NOT NULL DEFAULT 0,
+  status VARCHAR(20) NOT NULL DEFAULT 'ONGOING',
+  started_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at TIMESTAMP NOT NULL
+);
+
+CREATE INDEX idx_submission_user ON submission(username);
+CREATE INDEX idx_duel_status ON duel(status);
+CREATE INDEX idx_quiz_subject ON quiz_question(subject);

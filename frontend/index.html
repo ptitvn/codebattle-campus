@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PTIT Arena — Đấu trường Giải thuật &amp; Trắc nghiệm CNTT</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">PTIT</span>
+      <span>PTIT Arena</span>
+    </div>
+    <div class="profile-bar">
+      <input id="inp-user" placeholder="Tên sinh viên (VD: an_ptit)" maxlength="32" style="width:170px">
+      <input id="inp-class" placeholder="Lớp (VD: D24-CNTT5)" maxlength="24" style="width:140px">
+      <button onclick="saveGuest()">Vào đấu trường</button>
+      <span id="user-badge" class="badge">Guest</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" onclick="switchTab('solo', this)">Luyện Tập (Solo)</button>
+    <button onclick="switchTab('duel', this)">Đấu 1v1 (Elo)</button>
+    <button onclick="switchTab('quiz', this)">Đấu Nhanh 3 Phút (Quiz)</button>
+    <button onclick="switchTab('board', this)">Bảng Xếp Hạng</button>
+  </nav>
+
+  <main>
+    <section id="tab-solo" class="panel active">
+      <div class="row" style="margin-bottom:1rem">
+        <label class="muted">Môn học:</label>
+        <select id="solo-subject" onchange="loadProblems()">
+          <option value="ALL">Tất cả môn</option>
+          <option value="DSA">Cấu trúc dữ liệu &amp; Giải thuật</option>
+          <option value="NETWORK_PROG">Lập trình mạng</option>
+        </select>
+        <label class="muted">Bài tập:</label>
+        <select id="solo-problem" onchange="selectProblem()"></select>
+        <span id="solo-diff" class="badge">EASY</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h3 id="prob-title" style="margin-top:0">Đang tải đề bài...</h3>
+          <p id="prob-desc" class="muted"></p>
+          <div style="margin-top:0.75rem">
+            <strong class="muted">Sample Input</strong>
+            <div id="prob-in" class="io-box"></div>
+          </div>
+          <div style="margin-top:0.75rem">
+            <strong class="muted">Sample Output</strong>
+            <div id="prob-out" class="io-box"></div>
+          </div>
+        </div>
+        <div>
+          <div class="row" style="justify-content:space-between;margin-bottom:0.5rem">
+            <select id="solo-lang" onchange="applyStarter('solo')">
+              <option value="PYTHON">Python 3.11</option>
+              <option value="JAVA">Java 21</option>
+            </select>
+            <button onclick="submitCode('solo')">Nộp bài (Docker Sandbox)</button>
+          </div>
+          <textarea id="solo-code" class="code"></textarea>
+          <div class="row" style="margin-top:0.75rem">
+            <span id="solo-status" class="status-pill"></span>
+            <span id="solo-msg" class="muted"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-duel" class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:1rem">
+        <div class="row">
+          <select id="duel-subject">
+            <option value="DSA">Cấu trúc dữ liệu &amp; Giải thuật</option>
+            <option value="NETWORK_PROG">Lập trình mạng</option>
+          </select>
+          <button id="btn-find-duel" onclick="joinDuel()">Tìm đối thủ 1v1</button>
+          <span id="duel-state" class="badge">Chưa ghép cặp</span>
+        </div>
+        <div id="duel-players" class="muted"></div>
+      </div>
+      <div id="duel-arena" style="display:none" class="grid-2">
+        <div>
+          <h3 id="duel-prob-title" style="margin-top:0"></h3>
+          <p id="duel-prob-desc" class="muted"></p>
+          <strong class="muted">Sample Input</strong>
+          <div id="duel-prob-in" class="io-box"></div>
+          <strong class="muted" style="display:block;margin-top:0.5rem">Sample Output</strong>
+          <div id="duel-prob-out" class="io-box"></div>
+        </div>
+        <div>
+          <div class="row" style="justify-content:space-between;margin-bottom:0.5rem">
+            <select id="duel-lang" onchange="applyStarter('duel')">
+              <option value="PYTHON">Python 3.11</option>
+              <option value="JAVA">Java 21</option>
+            </select>
+            <button onclick="submitCode('duel')">Nộp bài 1v1</button>
+          </div>
+          <textarea id="duel-code" class="code"></textarea>
+          <div class="row" style="margin-top:0.75rem">
+            <span id="duel-sub-status" class="status-pill"></span>
+            <span id="duel-sub-msg" class="muted"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-quiz" class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:1rem">
+        <div class="row">
+          <select id="quiz-subject">
+            <option value="ALL">Tổng hợp CNTT</option>
+            <option value="DSA">Cấu trúc dữ liệu &amp; Giải thuật</option>
+            <option value="COMPUTER_NETWORK">Mạng máy tính</option>
+            <option value="DATABASE">Cơ sở dữ liệu</option>
+            <option value="NETWORK_PROG">Lập trình mạng</option>
+          </select>
+          <button onclick="startQuiz()">Bắt đầu đấu nhanh (3 phút)</button>
+        </div>
+        <div class="row">
+          <span id="quiz-timer" class="badge">03:00</span>
+          <span id="quiz-score" class="badge">Điểm: 0</span>
+        </div>
+      </div>
+      <div id="quiz-box" class="muted">Chọn môn học và bấm Bắt đầu để thi thử 15 câu trắc nghiệm nhanh!</div>
+    </section>
+
+    <section id="tab-board" class="panel">
+      <div class="row" style="margin-bottom:0.75rem">
+        <select id="lb-mode" onchange="loadLeaderboard()">
+          <option value="elo">Xếp hạng Elo (1v1)</option>
+          <option value="global">Điểm Tổng (Solo + Quiz)</option>
+          <option value="subject">Theo môn học</option>
+          <option value="class">Theo lớp</option>
+        </select>
+        <select id="lb-subject" onchange="loadLeaderboard()" style="display:none">
+          <option value="DSA">CTDL &amp; Giải thuật</option>
+          <option value="COMPUTER_NETWORK">Mạng máy tính</option>
+          <option value="DATABASE">Cơ sở dữ liệu</option>
+          <option value="NETWORK_PROG">Lập trình mạng</option>
+        </select>
+        <input id="lb-class" placeholder="Mã lớp (VD: D24-CNTT5)" style="display:none">
+        <button class="secondary" onclick="loadLeaderboard()">Làm mới</button>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>Sinh viên</th><th>Lớp</th><th>Rank</th><th>Điểm / Elo</th></tr></thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

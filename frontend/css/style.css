@@ -1,0 +1,146 @@
+:root {
+  --bg: #0b1020;
+  --surface: #131a2e;
+  --surface-2: #1a2340;
+  --border: #283558;
+  --text: #e6ecff;
+  --muted: #93a3c7;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --accent: #f59e0b;
+  --green: #10b981;
+  --red: #ef4444;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.9rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 700; font-size: 1.2rem; }
+.brand span.logo {
+  background: linear-gradient(135deg, #ef4444, #f59e0b);
+  color: #fff;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.profile-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+input, select, textarea, button {
+  font: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 0.45rem 0.75rem;
+}
+
+button {
+  cursor: pointer;
+  background: var(--primary);
+  border-color: var(--primary);
+  font-weight: 600;
+  transition: background 0.15s;
+}
+button:hover { background: var(--primary-hover); }
+button.secondary { background: var(--surface-2); border-color: var(--border); }
+button.secondary:hover { background: #232f54; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.badge.tier-Thách { border-color: #ef4444; color: #fca5a5; }
+.badge.tier-Vàng { border-color: #f59e0b; color: #fcd34d; }
+.badge.tier-Bạc { border-color: #94a3b8; color: #e2e8f0; }
+.badge.tier-Đồng { border-color: #b45309; color: #fdba74; }
+
+nav.tabs {
+  max-width: 1120px;
+  margin: 1.25rem auto 0;
+  padding: 0 1rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+nav.tabs button { background: var(--surface); border-color: var(--border); color: var(--muted); }
+nav.tabs button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+main { max-width: 1120px; margin: 1rem auto 3rem; padding: 0 1rem; }
+
+.panel {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+.panel.active { display: block; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.25rem; }
+@media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+textarea.code {
+  width: 100%;
+  min-height: 260px;
+  font-family: 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.io-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  font-family: monospace;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  margin-top: 0.35rem;
+}
+
+.status-pill { font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.85rem; }
+.st-ACCEPTED { background: rgba(16,185,129,0.2); color: #34d399; }
+.st-PENDING, .st-RUNNING { background: rgba(245,158,11,0.2); color: #fbbf24; }
+.st-WRONG_ANSWER, .st-TIME_LIMIT, .st-RUNTIME_ERROR, .st-COMPILE_ERROR { background: rgba(239,68,68,0.2); color: #f87171; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
+th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-size: 0.85rem; }
+
+.quiz-opt {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 0.45rem 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.quiz-opt:hover { border-color: var(--primary); background: #222e52; }
+
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.muted { color: var(--muted); font-size: 0.9rem; }

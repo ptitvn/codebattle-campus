@@ -1,0 +1,29 @@
+groups:
+  - name: ptit-arena-alerts
+    rules:
+      - alert: ApiInstanceDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PTIT Arena API instance down"
+          description: "Target {{ $labels.instance }} is unreachable for > 1 minute."
+
+      - alert: HighHttp5xxRate
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[2m])) / sum(rate(http_server_requests_seconds_count[2m])) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP 5xx error rate (>5%)"
+          description: "Error rate is {{ $value | humanizePercentage }} over the last 2 minutes."
+
+      - alert: HighContainerMemory
+        expr: (container_memory_working_set_bytes{name!=""} / container_spec_memory_limit_bytes{name!=""}) > 0.85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container memory usage > 85%"
+          description: "Container {{ $labels.name }} is using > 85% of its memory limit."
