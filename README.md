@@ -9,7 +9,7 @@ Nền tảng đấu trường giải thuật & trắc nghiệm kiến thức CNT
       │
       ▼
 [Nginx Reverse Proxy + Rate Limiting + SSE]
-      ├──► [Frontend: HTML/CSS/JS]
+      ├──► [Frontend: React 18 + Vite]
       └──► [Backend API: Spring Boot (Java 21) x2 Replicas]
                  ├──► [MySQL 8.4 + Flyway]
                  ├──► [Redis 7 (Leaderboard Sorted Set, Matchmaking)]

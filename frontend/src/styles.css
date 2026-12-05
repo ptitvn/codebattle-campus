@@ -93,13 +93,11 @@ nav.tabs button.active { background: var(--primary); border-color: var(--primary
 main { max-width: 1120px; margin: 1rem auto 3rem; padding: 0 1rem; }
 
 .panel {
-  display: none;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1.25rem;
 }
-.panel.active { display: block; }
 
 .grid-2 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.25rem; }
 @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
