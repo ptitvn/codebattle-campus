@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { fetchDuel, fetchDuelStatus, fetchProblems, fetchSubmission, joinDuel, submitSolution } from '../api';
+import {
+  createDuelRoom,
+  fetchDuel,
+  fetchDuelStatus,
+  fetchProblems,
+  fetchSubmission,
+  joinDuel,
+  joinDuelRoom,
+  submitSolution
+} from '../api';
 
 export default function DuelTab({ username, onProfileRefresh }) {
   const [subject, setSubject] = useState('DSA');
@@ -10,6 +19,8 @@ export default function DuelTab({ username, onProfileRefresh }) {
   const [code, setCode] = useState('');
   const [subStatus, setSubStatus] = useState('');
   const [subMsg, setSubMsg] = useState('');
+  const [roomCode, setRoomCode] = useState('');
+  const [joinCode, setJoinCode] = useState('');
   const duelRef = useRef(null);
 
   duelRef.current = duel;
@@ -18,6 +29,9 @@ export default function DuelTab({ username, onProfileRefresh }) {
     const evt = new EventSource('/api/events/stream');
     evt.addEventListener('duel', async (e) => {
       const data = JSON.parse(e.data);
+      if (data.status === 'ONGOING' && (data.player1 === username || data.player2 === username)) {
+        openDuel(data.duelId);
+      }
       if (duelRef.current && duelRef.current.id === data.duelId && data.status === 'FINISHED') {
         const updated = await fetchDuel(data.duelId);
         setDuel(updated);
@@ -26,11 +40,12 @@ export default function DuelTab({ username, onProfileRefresh }) {
       }
     });
     return () => evt.close();
-  }, [onProfileRefresh]);
+  }, [username, onProfileRefresh]);
 
   async function openDuel(duelId) {
     const d = await fetchDuel(duelId);
     setDuel(d);
+    setRoomCode('');
     setDuelState(d.status === 'FINISHED' ? `Kết thúc • Thắng: ${d.winner}` : 'Đang đấu 1v1');
     const probs = await fetchProblems('ALL');
     const p = probs.find((x) => x.id === d.problemId) || probs[0];
@@ -43,7 +58,7 @@ export default function DuelTab({ username, onProfileRefresh }) {
   async function handleJoin() {
     const res = await joinDuel(username, subject);
     if (res.status === 'WAITING') {
-      setDuelState('Đang tìm đối thủ...');
+      setDuelState('Đang tìm đối thủ ngẫu nhiên...');
       const poll = setInterval(async () => {
         const st = await fetchDuelStatus(username, subject);
         if (st.status === 'MATCHED') {
@@ -51,6 +66,24 @@ export default function DuelTab({ username, onProfileRefresh }) {
           openDuel(st.duelId);
         }
       }, 1500);
+    } else if (res.status === 'MATCHED') {
+      openDuel(res.duelId);
+    }
+  }
+
+  async function handleCreateRoom() {
+    const res = await createDuelRoom(username, subject);
+    if (res.roomCode) {
+      setRoomCode(res.roomCode);
+      setDuelState(`Đang chờ bạn bè vào phòng ${res.roomCode}...`);
+    }
+  }
+
+  async function handleJoinRoom() {
+    if (!joinCode.trim()) return;
+    const res = await joinDuelRoom(username, joinCode.trim());
+    if (res.error) {
+      setDuelState(res.error);
     } else if (res.status === 'MATCHED') {
       openDuel(res.duelId);
     }
@@ -90,16 +123,40 @@ export default function DuelTab({ username, onProfileRefresh }) {
 
   return (
     <section className="panel">
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: '1rem' }}>
-        <div className="row">
-          <select value={subject} onChange={(e) => setSubject(e.target.value)}>
-            <option value="DSA">Cấu trúc dữ liệu &amp; Giải thuật</option>
-            <option value="NETWORK_PROG">Lập trình mạng</option>
-          </select>
-          <button onClick={handleJoin}>Tìm đối thủ 1v1</button>
-          <span className="badge">{duelState}</span>
+      <div className="room-box">
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <div className="row">
+            <select value={subject} onChange={(e) => setSubject(e.target.value)}>
+              <option value="DSA">Cấu trúc dữ liệu &amp; Giải thuật</option>
+              <option value="NETWORK_PROG">Lập trình mạng</option>
+            </select>
+            <button onClick={handleJoin}>Ghép ngẫu nhiên 1v1</button>
+            <button className="accent" onClick={handleCreateRoom}>Tạo phòng thách đấu</button>
+          </div>
+          <div className="row">
+            <input
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value)}
+              placeholder="Nhập mã phòng (VD: PTIT-1234)"
+              style={{ width: 200 }}
+            />
+            <button className="secondary" onClick={handleJoinRoom}>Vào phòng</button>
+          </div>
         </div>
-        {duel && <div className="muted">{duel.player1} vs {duel.player2}</div>}
+        <div className="row" style={{ marginTop: '0.65rem', justifyContent: 'space-between' }}>
+          <div className="row">
+            <span className="badge">{duelState}</span>
+            {roomCode && (
+              <button
+                className="secondary"
+                onClick={() => navigator.clipboard?.writeText(roomCode)}
+              >
+                Copy mã: {roomCode}
+              </button>
+            )}
+          </div>
+          {duel && <div className="muted"><strong>{duel.player1}</strong> vs <strong>{duel.player2}</strong></div>}
+        </div>
       </div>
 
       {duel && problem && (

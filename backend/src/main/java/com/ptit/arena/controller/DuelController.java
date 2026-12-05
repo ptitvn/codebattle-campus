@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api")
 public class DuelController {
   public record JoinReq(@NotBlank @Size(max = 32) String username, String subject) {}
+  public record RoomJoinReq(@NotBlank @Size(max = 32) String username, @NotBlank String roomCode) {}
   private final MatchService svc;
 
   public DuelController(MatchService svc) {
@@ -24,9 +25,34 @@ public class DuelController {
     return svc.join(r.username(), r.subject());
   }
 
+  @PostMapping("/duel/room/create")
+  public Map<String, Object> createRoom(@Valid @RequestBody JoinReq r) {
+    return svc.createRoom(r.username(), r.subject());
+  }
+
+  @PostMapping("/duel/room/join")
+  public ResponseEntity<Map<String, Object>> joinRoom(@Valid @RequestBody RoomJoinReq r) {
+    Map<String, Object> res = svc.joinRoom(r.username(), r.roomCode());
+    return res.containsKey("error") ? ResponseEntity.badRequest().body(res) : ResponseEntity.ok(res);
+  }
+
   @GetMapping("/duel/status")
   public Map<String, Object> status(@RequestParam String username, @RequestParam(defaultValue = "DSA") String subject) {
     return svc.join(username, subject);
+  }
+
+  @GetMapping("/duel/history")
+  public List<Map<String, Object>> history(@RequestParam String username) {
+    return svc.history(username).stream().map(d -> Map.<String, Object>of(
+        "id", d.id,
+        "subject", d.subject,
+        "problemId", d.problemId,
+        "player1", d.player1,
+        "player2", d.player2,
+        "winner", d.winner == null ? "" : d.winner,
+        "status", d.status,
+        "createdAt", d.createdAt.toString()
+    )).toList();
   }
 
   @GetMapping("/duel/{id}")

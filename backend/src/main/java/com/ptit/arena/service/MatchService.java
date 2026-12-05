@@ -79,6 +79,55 @@ public class MatchService {
     return Map.of("status", "MATCHED", "duelId", d.id);
   }
 
+  public Map<String, Object> createRoom(String user, String subject) {
+    String subj = (subject == null || subject.isBlank()) ? "DSA" : subject;
+    String code = "PTIT-" + (1000 + ThreadLocalRandom.current().nextInt(9000));
+    redis.opsForValue().set("room:" + code, user + "|" + subj, Duration.ofMinutes(15));
+    return Map.of("roomCode", code, "subject", subj, "status", "WAITING");
+  }
+
+  public Map<String, Object> joinRoom(String user, String roomCode) {
+    String code = roomCode == null ? "" : roomCode.trim().toUpperCase();
+    String val = redis.opsForValue().getAndDelete("room:" + code);
+    if (val == null) {
+      return Map.of("error", "Phòng không tồn tại hoặc đã hết hạn");
+    }
+    String[] parts = val.split("\\|");
+    String host = parts[0];
+    String subj = parts.length > 1 ? parts[1] : "DSA";
+    if (host.equals(user)) {
+      redis.opsForValue().set("room:" + code, val, Duration.ofMinutes(15));
+      return Map.of("status", "WAITING", "roomCode", code);
+    }
+
+    List<Problem> ps = probs.findBySubject(subj);
+    if (ps.isEmpty()) ps = probs.findAll();
+    if (ps.isEmpty()) throw new IllegalStateException("no problems");
+
+    Duel d = new Duel();
+    d.subject = subj;
+    d.problemId = ps.get(ThreadLocalRandom.current().nextInt(ps.size())).id;
+    d.player1 = host;
+    d.player2 = user;
+    duels.save(d);
+
+    for (String u : List.of(host, user)) {
+      redis.opsForValue().set("mm:user:" + u, d.id.toString(), Duration.ofMinutes(15));
+    }
+    events.publish("duel", Map.of(
+        "duelId", d.id,
+        "status", "ONGOING",
+        "player1", d.player1,
+        "player2", d.player2,
+        "problemId", d.problemId
+    ));
+    return Map.of("status", "MATCHED", "duelId", d.id);
+  }
+
+  public List<Duel> history(String username) {
+    return duels.findTop20ByPlayer1OrPlayer2OrderByCreatedAtDesc(username, username);
+  }
+
   public boolean canSubmit(Long duelId, String user, Long problemId) {
     return duels.findById(duelId)
         .filter(d -> d.status.equals("ONGOING")

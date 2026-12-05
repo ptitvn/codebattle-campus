@@ -26,11 +26,34 @@ export async function fetchSubmission(id) {
   return r.ok ? r.json() : null;
 }
 
+export async function fetchSubmissions(username) {
+  const r = await fetch('/api/submissions?username=' + encodeURIComponent(username));
+  return r.ok ? r.json() : [];
+}
+
 export async function joinDuel(username, subject) {
   const r = await fetch('/api/duel/join', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, subject })
+  });
+  return r.json();
+}
+
+export async function createDuelRoom(username, subject) {
+  const r = await fetch('/api/duel/room/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, subject })
+  });
+  return r.json();
+}
+
+export async function joinDuelRoom(username, roomCode) {
+  const r = await fetch('/api/duel/room/join', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, roomCode })
   });
   return r.json();
 }
@@ -43,6 +66,11 @@ export async function fetchDuelStatus(username, subject) {
 export async function fetchDuel(id) {
   const r = await fetch('/api/duel/' + id);
   return r.json();
+}
+
+export async function fetchDuelHistory(username) {
+  const r = await fetch('/api/duel/history?username=' + encodeURIComponent(username));
+  return r.ok ? r.json() : [];
 }
 
 export async function startQuizMatch(username, subject) {
