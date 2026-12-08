@@ -43,7 +43,8 @@ public class SubmissionController {
   }
 
   @PostMapping("/submissions")
-  public ResponseEntity<Map<String, Object>> submit(@Valid @RequestBody SubmitReq req) {
+  public ResponseEntity<Map<String, Object>> submit(@Valid @RequestBody SubmitReq req, java.security.Principal principal) {
+    if (!principal.getName().equals(req.username())) return ResponseEntity.status(403).build();
     if (!probs.existsById(req.problemId())) return ResponseEntity.notFound().build();
     if (req.matchId() != null && !match.canSubmit(req.matchId(), req.username(), req.problemId())) {
       return ResponseEntity.status(403).build();
@@ -66,8 +67,8 @@ public class SubmissionController {
   }
 
   @GetMapping("/submissions/{id}")
-  public ResponseEntity<Map<String, Object>> get(@PathVariable Long id) {
-    return subs.findById(id).map(s -> ResponseEntity.ok(Map.<String, Object>of(
+  public ResponseEntity<Map<String, Object>> get(@PathVariable Long id, java.security.Principal principal) {
+    return subs.findById(id).filter(s -> s.username.equals(principal.getName())).map(s -> ResponseEntity.ok(Map.<String, Object>of(
         "id", s.id,
         "status", s.status,
         "language", s.language,
@@ -79,7 +80,8 @@ public class SubmissionController {
   }
 
   @GetMapping("/submissions")
-  public List<Map<String, Object>> recent(@RequestParam String username) {
+  public List<Map<String, Object>> recent(@RequestParam String username, java.security.Principal principal) {
+    username = principal.getName();
     return subs.findTop20ByUsernameOrderByCreatedAtDesc(username).stream()
         .map(s -> Map.<String, Object>of(
             "id", s.id,

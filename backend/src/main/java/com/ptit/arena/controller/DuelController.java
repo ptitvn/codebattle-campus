@@ -21,29 +21,29 @@ public class DuelController {
   }
 
   @PostMapping("/duel/join")
-  public Map<String, Object> join(@Valid @RequestBody JoinReq r) {
-    return svc.join(r.username(), r.subject());
+  public Map<String, Object> join(@Valid @RequestBody JoinReq r, java.security.Principal principal) {
+    return svc.join(principal.getName(), r.subject());
   }
 
   @PostMapping("/duel/room/create")
-  public Map<String, Object> createRoom(@Valid @RequestBody JoinReq r) {
-    return svc.createRoom(r.username(), r.subject());
+  public Map<String, Object> createRoom(@Valid @RequestBody JoinReq r, java.security.Principal principal) {
+    return svc.createRoom(principal.getName(), r.subject());
   }
 
   @PostMapping("/duel/room/join")
-  public ResponseEntity<Map<String, Object>> joinRoom(@Valid @RequestBody RoomJoinReq r) {
-    Map<String, Object> res = svc.joinRoom(r.username(), r.roomCode());
+  public ResponseEntity<Map<String, Object>> joinRoom(@Valid @RequestBody RoomJoinReq r, java.security.Principal principal) {
+    Map<String, Object> res = svc.joinRoom(principal.getName(), r.roomCode());
     return res.containsKey("error") ? ResponseEntity.badRequest().body(res) : ResponseEntity.ok(res);
   }
 
   @GetMapping("/duel/status")
-  public Map<String, Object> status(@RequestParam String username, @RequestParam(defaultValue = "DSA") String subject) {
-    return svc.join(username, subject);
+  public Map<String, Object> status(@RequestParam String username, @RequestParam(defaultValue = "DSA") String subject, java.security.Principal principal) {
+    return svc.join(principal.getName(), subject);
   }
 
   @GetMapping("/duel/history")
-  public List<Map<String, Object>> history(@RequestParam String username) {
-    return svc.history(username).stream().map(d -> Map.<String, Object>of(
+  public List<Map<String, Object>> history(@RequestParam String username, java.security.Principal principal) {
+    return svc.history(principal.getName()).stream().map(d -> Map.<String, Object>of(
         "id", d.id,
         "subject", d.subject,
         "problemId", d.problemId,
@@ -56,8 +56,8 @@ public class DuelController {
   }
 
   @GetMapping("/duel/{id}")
-  public ResponseEntity<Map<String, Object>> get(@PathVariable Long id) {
-    return svc.get(id).map(d -> ResponseEntity.ok(Map.<String, Object>of(
+  public ResponseEntity<Map<String, Object>> get(@PathVariable Long id, java.security.Principal principal) {
+    return svc.get(id).filter(d -> principal.getName().equals(d.player1) || principal.getName().equals(d.player2)).map(d -> ResponseEntity.ok(Map.<String, Object>of(
         "id", d.id,
         "problemId", d.problemId,
         "subject", d.subject,

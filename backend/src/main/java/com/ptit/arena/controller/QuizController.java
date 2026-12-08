@@ -32,7 +32,7 @@ public class QuizController {
   }
 
   @PostMapping("/start")
-  public ResponseEntity<Map<String, Object>> start(@Valid @RequestBody StartReq req) {
+  public ResponseEntity<Map<String, Object>> start(@Valid @RequestBody StartReq req, java.security.Principal principal) {
     String subj = (req.subject() == null || req.subject().isBlank()) ? "ALL" : req.subject();
     List<QuizQuestion> pool = subj.equals("ALL") ? questions.findAll() : questions.findBySubject(subj);
     if (pool.isEmpty()) pool = questions.findAll();
@@ -44,7 +44,8 @@ public class QuizController {
     List<QuizQuestion> picked = shuffled.subList(0, limit);
 
     QuizMatch m = new QuizMatch();
-    m.username = req.username();
+    m.username = principal.getName();
+    m.questionIds = picked.stream().map(q -> q.id.toString()).collect(java.util.stream.Collectors.joining(","));
     m.subject = subj;
     m.totalQuestions = limit;
     m.expiresAt = Instant.now().plusSeconds(180);
@@ -66,11 +67,12 @@ public class QuizController {
     ));
   }
 
+  @org.springframework.transaction.annotation.Transactional
   @PostMapping("/{id}/answer")
-  public ResponseEntity<Map<String, Object>> answer(@PathVariable Long id, @Valid @RequestBody AnswerReq req) {
-    QuizMatch m = matches.findById(id).orElse(null);
+  public ResponseEntity<Map<String, Object>> answer(@PathVariable Long id, @Valid @RequestBody AnswerReq req, java.security.Principal principal) {
+    QuizMatch m = matches.lockById(id).orElse(null);
     QuizQuestion q = questions.findById(req.questionId()).orElse(null);
-    if (m == null || q == null) return ResponseEntity.notFound().build();
+    if (m == null || q == null || !m.username.equals(principal.getName())) return ResponseEntity.notFound().build();
 
     if ("FINISHED".equals(m.status) || Instant.now().isAfter(m.expiresAt)) {
       m.status = "FINISHED";
@@ -83,6 +85,8 @@ public class QuizController {
       ));
     }
 
+    if (!Arrays.asList(m.questionIds.split(",")).contains(q.id.toString()) || Arrays.asList(m.answeredIds.split(",")).contains(q.id.toString()) || !req.option().matches("[ABCD]")) return ResponseEntity.badRequest().build();
+    m.answeredIds += (m.answeredIds.isEmpty()?"":",") + q.id;
     boolean correct = q.correctOption.equalsIgnoreCase(req.option().trim());
     m.answeredCount++;
     if (correct) m.score += 10;
@@ -106,9 +110,10 @@ public class QuizController {
     ));
   }
 
+  @org.springframework.transaction.annotation.Transactional
   @GetMapping("/{id}")
-  public ResponseEntity<Map<String, Object>> status(@PathVariable Long id) {
-    return matches.findById(id).map(m -> {
+  public ResponseEntity<Map<String, Object>> status(@PathVariable Long id, java.security.Principal principal) {
+    return matches.lockById(id).filter(m -> m.username.equals(principal.getName())).map(m -> {
       long rem = Math.max(0, Duration.between(Instant.now(), m.expiresAt).getSeconds());
       if (rem == 0 && !"FINISHED".equals(m.status)) {
         m.status = "FINISHED";

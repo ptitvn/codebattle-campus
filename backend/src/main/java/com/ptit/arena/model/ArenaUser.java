@@ -18,6 +18,8 @@ public class ArenaUser {
   @Column(name = "guest_token", nullable = false, unique = true, length = 64)
   public String guestToken;
 
+  @Column(name="password_hash") public String passwordHash;
+  @Column(nullable=false) public String role = "USER";
   public int elo = 1000;
   public int wins = 0;
   public int losses = 0;

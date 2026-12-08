@@ -1,89 +1,28 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { guestLogin } from './api';
-import Header from './components/Header';
+import React,{useEffect,useState} from 'react';
+import {request} from './api';
 import SoloTab from './components/SoloTab';
 import DuelTab from './components/DuelTab';
 import QuizTab from './components/QuizTab';
 import LeaderboardTab from './components/LeaderboardTab';
 import HistoryTab from './components/HistoryTab';
-
-export default function App() {
-  const [username, setUsername] = useState(
-    () => localStorage.getItem('ptit_user') || 'guest_' + Math.floor(Math.random() * 9000 + 1000)
-  );
-  const [classTag, setClassTag] = useState(() => localStorage.getItem('ptit_class') || 'D24-CNTT5');
-  const [profile, setProfile] = useState(null);
-  const [tab, setTab] = useState('solo');
-  const [toast, setToast] = useState('');
-
-  const syncGuest = useCallback(async () => {
-    const cleanUser = username.trim() || 'guest';
-    const cleanClass = classTag.trim() || 'PTIT';
-    localStorage.setItem('ptit_user', cleanUser);
-    localStorage.setItem('ptit_class', cleanClass);
-    const data = await guestLogin(cleanUser, cleanClass);
-    if (data) setProfile(data);
-  }, [username, classTag]);
-
-  useEffect(() => {
-    syncGuest();
-  }, []);
-
-  useEffect(() => {
-    const evt = new EventSource('/api/events/stream');
-    const show = (msg) => {
-      setToast(msg);
-      setTimeout(() => setToast(''), 4000);
-    };
-    evt.addEventListener('submission', (e) => {
-      const s = JSON.parse(e.data);
-      if (s.status === 'ACCEPTED') show(`${s.username} vừa AC bài nộp #${s.id}!`);
-    });
-    evt.addEventListener('duel', (e) => {
-      const d = JSON.parse(e.data);
-      if (d.status === 'FINISHED') show(`${d.winner} vừa thắng trận 1v1 #${d.duelId}!`);
-    });
-    return () => evt.close();
-  }, []);
-
-  return (
-    <>
-      <Header
-        username={username}
-        setUsername={setUsername}
-        classTag={classTag}
-        setClassTag={setClassTag}
-        profile={profile}
-        onSave={syncGuest}
-      />
-
-      <nav className="tabs">
-        <button className={tab === 'solo' ? 'active' : ''} onClick={() => setTab('solo')}>
-          Luyện Tập (Solo)
-        </button>
-        <button className={tab === 'duel' ? 'active' : ''} onClick={() => setTab('duel')}>
-          Đấu 1v1 &amp; Phòng
-        </button>
-        <button className={tab === 'quiz' ? 'active' : ''} onClick={() => setTab('quiz')}>
-          Đấu Nhanh 3 Phút (Quiz)
-        </button>
-        <button className={tab === 'board' ? 'active' : ''} onClick={() => setTab('board')}>
-          Bảng Xếp Hạng
-        </button>
-        <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>
-          Hồ sơ &amp; Lịch sử
-        </button>
-      </nav>
-
-      <main>
-        {tab === 'solo' && <SoloTab username={username} />}
-        {tab === 'duel' && <DuelTab username={username} onProfileRefresh={syncGuest} />}
-        {tab === 'quiz' && <QuizTab username={username} />}
-        {tab === 'board' && <LeaderboardTab defaultClass={classTag} />}
-        {tab === 'history' && <HistoryTab username={username} profile={profile} />}
-      </main>
-
-      {toast && <div className="toast">{toast}</div>}
-    </>
-  );
+const menus=[['home','Tổng quan'],['learn','Thư viện bài học'],['solo','Luyện code'],['duel','Đấu trường 1v1'],['quiz','Quiz nhanh'],['board','Bảng xếp hạng'],['contribute','Đóng góp kiến thức'],['history','Hồ sơ & lịch sử']];
+const empty={title:'',subject:'DSA',content:''};
+function Lessons({mode}){
+ const [items,setItems]=useState([]),[draft,setDraft]=useState(empty),[editing,setEditing]=useState(null),[error,setError]=useState('');
+ const admin=mode==='admin',create=mode!=='learn',url=admin?'/api/admin/lessons':mode==='contribute'?'/api/lessons/mine':'/api/lessons';
+ const load=async()=>{try{setItems(await request(url));}catch(e){setError(e.message);}};
+ useEffect(()=>{load();},[mode]);
+ async function save(e){e.preventDefault();try{await request(admin?'/api/admin/lessons'+(editing?'/'+editing:''):'/api/lessons',{method:editing?'PUT':'POST',body:JSON.stringify(draft)});setDraft(empty);setEditing(null);setError('');await load();}catch(e){setError(e.message);}}
+ async function review(id,status){try{await request(`/api/admin/lessons/${id}/${status}`,{method:'PATCH'});await load();}catch(e){setError(e.message);}}
+ return <section><h1>{admin?'Quản trị bài học':create?'Đóng góp kiến thức':'Thư viện bài học'}</h1><p className="muted">{create&&!admin?'Bài viết sẽ được kiểm duyệt trước khi xuất bản.':'Khám phá và chia sẻ kiến thức CNTT.'}</p>{error&&<p role="alert">{error}</p>}{create&&<form className="arena-panel lesson-form" onSubmit={save}><h2>{editing?'Chỉnh sửa bài học':'Tạo bài học'}</h2><label>Tiêu đề<input required maxLength={160} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label><label>Môn học<input required maxLength={40} value={draft.subject} onChange={e=>setDraft({...draft,subject:e.target.value})}/></label><label>Nội dung<textarea required maxLength={20000} rows={7} value={draft.content} onChange={e=>setDraft({...draft,content:e.target.value})}/></label><button>{admin?'Lưu bài học':'Gửi kiểm duyệt'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setDraft(empty);}}>Hủy sửa</button>}</form>}{!items.length&&<p>Chưa có bài học.</p>}{items.map(l=><article className="arena-panel" key={l.id}><small>{l.subject} · {l.author} · {l.status}</small><h2>{l.title}</h2><p className="lesson-content">{l.content}</p>{admin&&<div className="actions"><button onClick={()=>{setEditing(l.id);setDraft({title:l.title,subject:l.subject,content:l.content});}}>Sửa</button><button onClick={()=>review(l.id,'PUBLISHED')}>Duyệt / xuất bản</button><button onClick={()=>review(l.id,'REJECTED')}>Từ chối / ẩn</button></div>}</article>)}</section>;
+}
+export default function App(){
+ const [profile,setProfile]=useState(null),[ready,setReady]=useState(false),[page,setPage]=useState('landing'),[tab,setTab]=useState('home'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const refresh=async()=>{try{setProfile(await request('/api/me'));}catch{setProfile(null);}};
+ useEffect(()=>{refresh().finally(()=>setReady(true));},[]);
+ async function auth(e){e.preventDefault();setBusy(true);setError('');const f=new FormData(e.currentTarget);try{if(page==='register')await request('/api/auth/register',{method:'POST',body:JSON.stringify(Object.fromEntries(f))});await request('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:f.get('username'),password:f.get('password')})});await refresh();setTab('home');}catch(e){setError(e.message);}finally{setBusy(false);}}
+ async function logout(){try{await request('/api/auth/logout',{method:'POST'});setProfile(null);setPage('landing');setTab('home');}catch(e){setError(e.message);}}
+ if(!ready)return <main>Đang tải...</main>;
+ if(!profile)return <div className="public-shell"><header><div className="brand">PTIT<span> ARENA</span></div><div className="actions"><button onClick={()=>{setPage('login');setError('');}}>Đăng nhập</button><button onClick={()=>{setPage('register');setError('');}}>Đăng ký</button></div></header><div className="public-grid"><section className="hero"><small>LEARN · CODE · COMPETE</small><h1>Học hôm nay.<br/>Bứt phá ngày mai.</h1><p>Không gian học tập, luyện giải thuật và thi đấu dành cho cộng đồng sinh viên CNTT.</p><button onClick={()=>setPage('register')}>Bắt đầu miễn phí</button><div className="feature-grid">{['Thư viện kiến thức','Đấu trường 1v1','Bảng xếp hạng'].map(x=><div className="arena-panel" key={x}>{x}</div>)}</div></section>{page!=='landing'&&<form className="arena-panel auth-form" onSubmit={auth}><h2>{page==='register'?'Tạo tài khoản':'Chào mừng trở lại'}</h2><label>Tên đăng nhập<input name="username" required pattern="[a-zA-Z0-9_]{3,32}" autoComplete="username"/></label>{page==='register'&&<label>Lớp<input name="classTag" maxLength={24}/></label>}<label>Mật khẩu<input name="password" type="password" required minLength={page==='register'?10:1} maxLength={64} autoComplete={page==='register'?'new-password':'current-password'}/></label>{error&&<p role="alert">{error}</p>}<button disabled={busy}>{busy?'Đang xử lý...':page==='register'?'Đăng ký':'Đăng nhập'}</button><button type="button" onClick={()=>{setPage(page==='register'?'login':'register');setError('');}}> {page==='register'?'Đã có tài khoản?':'Chưa có tài khoản?'}</button></form>}</div></div>;
+ return <div className="arena-shell"><aside className="arena-sidebar"><div className="brand">PTIT ARENA</div><small>KHÔNG GIAN HỌC TẬP</small>{menus.map(([id,label])=><button key={id} className={tab===id?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}{profile.role==='ADMIN'&&<button className={tab==='admin'?'selected':''} onClick={()=>setTab('admin')}>Quản trị bài học</button>}</aside><div className="arena-main"><header><span>{menus.find(x=>x[0]===tab)?.[1]||'Quản trị'}</span><div className="actions"><span>{profile.username} · {profile.role}</span><button onClick={logout}>Đăng xuất</button></div></header><main>{error&&<p role="alert">{error}</p>}{tab==='home'&&<><small>STUDENT DASHBOARD</small><h1>Xin chào, {profile.username}!</h1><p className="muted">Sẵn sàng cho thử thách tiếp theo?</p><div className="feature-grid">{[['Elo',profile.elo],['Thắng',profile.wins],['Hạng',profile.rankTier]].map(([k,v])=><div className="arena-panel" key={k}><small>{k}</small><h2>{v}</h2></div>)}</div><h2>Khám phá Arena</h2><div className="feature-grid">{menus.slice(1,6).map(([id,label])=><button className="arena-panel" key={id} onClick={()=>setTab(id)}>{label} →</button>)}</div></>}{['learn','contribute','admin'].includes(tab)&&<Lessons key={tab} mode={tab}/ >}{tab==='solo'&&<SoloTab username={profile.username}/ >}{tab==='duel'&&<DuelTab username={profile.username} onProfileRefresh={refresh}/ >}{tab==='quiz'&&<QuizTab username={profile.username}/ >}{tab==='board'&&<LeaderboardTab defaultClass={profile.classTag}/ >}{tab==='history'&&<HistoryTab username={profile.username} profile={profile}/ >}</main></div></div>;
 }

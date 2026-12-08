@@ -9,6 +9,8 @@ public class QuizMatch {
   @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
   public Long id;
 
+  @Column(name="question_ids") public String questionIds = "";
+  @Column(name="answered_ids") public String answeredIds = "";
   public String username;
   public String subject;
   public int score = 0;

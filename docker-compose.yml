@@ -44,6 +44,7 @@ services:
     build: ./backend
     environment: &env
       DB_URL: jdbc:mysql://mysql:3306/arena?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SESSION_SECURE: ${SESSION_SECURE:-false}
       DB_USER: arena
       DB_PASS: ${MYSQL_PASSWORD}
       REDIS_HOST: redis
